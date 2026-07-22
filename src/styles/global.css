@@ -1,0 +1,287 @@
+@import "tailwindcss";
+
+/* ─── Design tokens — verde dinero ─────────────────────────────── */
+@theme {
+  --color-base: #050f0a;
+  --color-verde-primario: #16a34a;
+  --color-verde-claro: #4ade80;
+  --color-verde-glow: #4ade80;
+  --color-verde-dark: #15803d;
+  --color-panel: #0d1f14;
+  --color-panel-2: #1a2e1e;
+  --color-dorado: #ca8a04;
+  --color-verde-suave: #86efac;
+
+  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Manrope", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ─── Base ─────────────────────────────────────────────────────── */
+/* Dentro de @layer base para que las utilidades de color de Tailwind
+   (ej. text-[#a7d7b5]) ganen sobre el color por defecto del body. */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
+  }
+  body {
+    background-color: var(--color-base);
+    color: #e6f4ea;
+    font-family: var(--font-body);
+    overflow-x: hidden;
+  }
+}
+
+/* Dot mesh sutil sobre base */
+.dot-mesh {
+  background-image: radial-gradient(rgba(74, 222, 128, 0.08) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+/* Orb de luz verde difusa */
+.orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Glassmorphism card */
+.glass {
+  background: rgba(22, 163, 74, 0.05);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(74, 222, 128, 0.15);
+  border-radius: 1.25rem;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.glass-hover:hover {
+  transform: scale(1.01);
+  border-color: rgba(74, 222, 128, 0.4);
+  box-shadow: 0 0 40px rgba(22, 163, 74, 0.12);
+}
+
+/* Título gradiente */
+.grad-text {
+  background: linear-gradient(90deg, var(--color-verde-dark), var(--color-verde-claro));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Botones pill */
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  padding: 0.85rem 1.6rem;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  cursor: pointer;
+}
+.btn-solid {
+  background: linear-gradient(90deg, var(--color-verde-dark), var(--color-verde-primario));
+  color: #eafff1;
+  box-shadow: 0 0 24px rgba(22, 163, 74, 0.35);
+}
+.btn-solid:hover {
+  transform: scale(1.02);
+  box-shadow: 0 0 40px rgba(74, 222, 128, 0.55);
+}
+.btn-solid:active {
+  transform: scale(0.98);
+}
+.btn-outline {
+  background: transparent;
+  color: var(--color-verde-claro);
+  border: 1px solid rgba(74, 222, 128, 0.5);
+}
+.btn-outline:hover {
+  transform: scale(1.02);
+  background: rgba(74, 222, 128, 0.08);
+  box-shadow: 0 0 24px rgba(74, 222, 128, 0.25);
+}
+
+/* Inputs */
+.fld {
+  width: 100%;
+  background: rgba(5, 15, 10, 0.6);
+  border: 1px solid rgba(74, 222, 128, 0.18);
+  border-radius: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  color: #a7d7b5;
+  font-family: var(--font-body);
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+  outline: none;
+}
+.fld:focus {
+  border-color: var(--color-verde-claro);
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.3);
+}
+.fld.err {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+}
+.fld-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-verde-suave);
+  margin-bottom: 0.35rem;
+}
+.fld-error {
+  display: none;
+  color: #f87171;
+  font-size: 0.72rem;
+  margin-top: 0.25rem;
+}
+.fld-error.show {
+  display: block;
+}
+
+/* Input con sufijo % */
+.pct-wrap {
+  position: relative;
+}
+.pct-input {
+  padding-right: 1.8rem;
+}
+.pct-suffix {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-verde-suave);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+select.fld {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2386efac' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  padding-right: 2.2rem;
+}
+select.fld option {
+  background: #0d1f14;
+  color: #a7d7b5;
+}
+
+/* Tooltip info */
+.tip {
+  position: relative;
+  display: inline-flex;
+  cursor: help;
+  outline: none;
+}
+.tip-ic {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  border: 1px solid rgba(74, 222, 128, 0.5);
+  color: var(--color-verde-claro);
+  font-size: 10px;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+}
+.tip-box {
+  position: absolute;
+  bottom: 130%;
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  width: 220px;
+  background: rgba(5, 15, 10, 0.97);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  border-radius: 0.6rem;
+  padding: 0.6rem 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: #c7ead1;
+  line-height: 1.4;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 40;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.tip:hover .tip-box,
+.tip:focus .tip-box {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Reveal animación resultados */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+}
+.reveal.on {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Acordeón */
+.acc-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.badge-ok {
+  background: rgba(22, 163, 74, 0.15);
+  color: var(--color-verde-claro);
+  border: 1px solid rgba(74, 222, 128, 0.4);
+}
+.badge-bad {
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+/* Navbar scrolled */
+#navbar.scrolled {
+  background: rgba(5, 15, 10, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(74, 222, 128, 0.12);
+}
+
+/* Hero SVG stroke anim */
+.line-path {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+}
+.line-path.draw {
+  animation: draw 1.5s ease-in-out forwards;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Pulse glow para orbs */
+@keyframes floaty {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-18px); }
+}
+.floaty {
+  animation: floaty 7s ease-in-out infinite;
+}

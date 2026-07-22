@@ -1,0 +1,994 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+// ── Fondos AFP (capital + rentabilidad histórica) ──
+const funds = [
+  { key: 'colfondos',  label: 'Colfondos',  color: '#4ade80', cap: 'capColfondos',  rent: 'rentColfondos',  capDef: 0, rentDef: 8.0 },
+  { key: 'porvenir',   label: 'Porvenir',   color: '#60a5fa', cap: 'capPorvenir',   rent: 'rentPorvenir',   capDef: 0, rentDef: 8.0 },
+  { key: 'proteccion', label: 'Protección', color: '#fb923c', cap: 'capProteccion', rent: 'rentProteccion', capDef: 0, rentDef: 8.0 },
+  { key: 'skandia',    label: 'Skandia',    color: '#c084fc', cap: 'capSkandia',    rent: 'rentSkandia',    capDef: 0, rentDef: 8.0 },
+];
+
+// Datos personales (no fondos)
+const inputsPersonales = [
+  { id: 'edad',       label: 'Edad actual',              def: 30,        step: '1' },
+  { id: 'semanas',    label: 'Semanas cotizadas',        def: 500,       step: '1' },
+  { id: 'capitalAFP', label: 'Capital acumulado AFP ($)',def: 100000000, step: '1' },
+  { id: 'salario',    label: 'Salario prestacional ($)', def: 10000000,  step: '1' },
+];
+
+const inputsSistema = [
+  { id: 'maxSem',      label: 'Máx semanas',                      def: 1800,      step: '1' },
+  { id: 'minSem',      label: 'Mín semanas',                      def: 1300,      step: '1' },
+  { id: 'smlv',        label: 'Valor 1 SMLV ($)',                 def: 1750095,   step: '1' },
+  { id: 'colpMaxSMLV', label: 'Pensión Colpensiones (SMLV)',      def: 2.3,       step: '0.1' },
+  { id: 'segunLey',    label: 'Capital referencia según ley ($)', def: 830000000, step: '1' },
+  { id: 'divisor',     label: 'Divisor semanas/año',              def: 50,        step: '1' },
+];
+
+const beneficios = [
+  { icon: '🎯', t: 'Resultados en segundos', d: 'Sin fórmulas complicadas, solo ingresa tus datos' },
+  { icon: '📊', t: 'Gráficas claras',        d: 'Visualiza tu futuro pensional con comparativas reales' },
+  { icon: '🇨🇴', t: 'Datos colombianos',      d: 'Basado en la normativa vigente de AFP y Colpensiones' },
+  { icon: '🔒', t: '100% privado',           d: 'Ningún dato se guarda ni se comparte' },
+];
+
+const faqs = [
+  { q: '¿Cuántas semanas necesito para pensionarme?',
+    a: 'En Colombia el mínimo es 1.300 semanas cotizadas (aproximadamente 26 años de trabajo). Con el régimen máximo de 1.800 semanas accedes a la pensión más alta posible en AFP.' },
+  { q: '¿Qué diferencia hay entre AFP y Colpensiones?',
+    a: 'Las AFP (Colfondos, Porvenir, Protección, Skandia) son fondos privados donde tu capital crece según el mercado. Colpensiones es el fondo público estatal que garantiza una pensión mínima de 1 SMLV y máxima de 2.3 SMLV según tus semanas cotizadas.' },
+  { q: '¿Qué es el aporte ACCAI?',
+    a: 'Es el Aporte a la Cuenta de Ahorro para el retiro, equivalente al 11.5% sobre la diferencia entre tu salario y la pensión mínima de Colpensiones. Aplica principalmente para salarios integrales.' },
+  { q: '¿Qué significa "según la ley" en los parámetros?',
+    a: 'Es el capital de referencia legal ($830.000.000) usado para calcular cuántos SMLV equivale tu capital acumulado en un fondo AFP.' },
+  { q: '¿Puedo cambiarme de AFP a Colpensiones?',
+    a: 'Sí, pero existen restricciones de tiempo y edad. Se recomienda consultar con un asesor pensional para analizar tu caso particular.' },
+  { q: '¿Los datos que ingreso son seguros?',
+    a: 'Totalmente. Este simulador funciona 100% en tu navegador. Ningún dato se envía a servidores ni se almacena en ningún lugar.' },
+];
+
+const navLinks = [
+  { href: '#simulador', t: 'Simulador' },
+  { href: '#graficas',  t: 'Gráficas' },
+  { href: '#contacto',  t: 'Contacto' },
+  { href: '#faq',       t: 'FAQ' },
+];
+---
+
+<Layout>
+  <!-- ═══ NAVBAR ═══ -->
+  <nav id="navbar" class="fixed top-0 inset-x-0 z-50 transition-all duration-300">
+    <div class="max-w-6xl mx-auto px-5 h-[70px] flex items-center justify-between">
+      <a href="#top" class="flex items-center gap-2.5">
+        <span class="relative inline-grid place-items-center w-9 h-9 rounded-xl"
+              style="background:linear-gradient(135deg,#15803d,#4ade80);box-shadow:0 0 18px rgba(74,222,128,.5)">
+          <span class="font-[Sora] font-extrabold text-[#eafff1] text-lg">$</span>
+        </span>
+        <span class="font-[Sora] font-bold text-[15px] sm:text-base tracking-tight">Simulador&nbsp;Financiero</span>
+      </a>
+      <div class="hidden md:flex items-center gap-7 text-sm text-[#86efac]">
+        {navLinks.map((l) => (
+          <a href={l.href} class="hover:text-[#4ade80] transition-colors">{l.t}</a>
+        ))}
+      </div>
+      <a href="#simulador" class="btn-pill btn-solid text-sm !py-2 !px-4">Simular →</a>
+    </div>
+  </nav>
+
+  <main id="top" class="relative">
+    <!-- ═══ HERO ═══ -->
+    <section class="relative overflow-hidden pt-32 pb-20 px-5">
+      <div class="orb floaty" style="width:520px;height:520px;background:rgba(22,163,74,.28);top:-120px;left:-100px"></div>
+      <div class="orb floaty" style="width:420px;height:420px;background:rgba(74,222,128,.18);top:120px;right:-120px;animation-delay:-3s"></div>
+
+      <div class="relative z-10 max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
+        <div>
+          <span class="inline-flex items-center gap-2 text-xs font-semibold text-[#4ade80] border border-[rgba(74,222,128,.3)] rounded-full px-3 py-1 mb-6">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#4ade80]"></span> Régimen pensional colombiano
+          </span>
+          <h1 class="font-[Sora] font-extrabold leading-[1.05] text-4xl sm:text-5xl lg:text-6xl">
+            <span class="grad-text">Tu pensión,</span><br />
+            <span class="grad-text">calculada con precisión</span>
+          </h1>
+          <p class="mt-6 text-[#a7d7b5] text-base sm:text-lg max-w-lg">
+            Compara AFP vs Colpensiones en segundos y toma la mejor decisión para tu futuro financiero.
+          </p>
+          <div class="mt-8 flex flex-wrap gap-4">
+            <a href="#simulador" class="btn-pill btn-solid">Ir al simulador →</a>
+            <a href="#graficas" class="btn-pill btn-outline">Ver gráficas</a>
+          </div>
+
+          <!-- Stats -->
+          <div class="mt-12 grid grid-cols-3 gap-5 max-w-lg" id="heroStats">
+            <div>
+              <div class="font-[Sora] font-bold text-2xl sm:text-3xl text-[#4ade80]"
+                   data-count="2.3" data-dec="1" data-prefix="+" data-suffix=" SMLV">+0 SMLV</div>
+              <div class="text-xs text-[#86efac] mt-1">Pensión máxima Colpensiones</div>
+            </div>
+            <div>
+              <div class="font-[Sora] font-bold text-2xl sm:text-3xl text-[#4ade80]"
+                   data-count="1300" data-dec="0" data-sep="1">0</div>
+              <div class="text-xs text-[#86efac] mt-1">Semanas mínimas requeridas</div>
+            </div>
+            <div>
+              <div class="font-[Sora] font-bold text-2xl sm:text-3xl text-[#4ade80]"
+                   data-count="11.5" data-dec="1" data-suffix="%">0%</div>
+              <div class="text-xs text-[#86efac] mt-1">Aporte ACCAI máximo</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero SVG ascendente -->
+        <div class="relative hidden lg:block">
+          <div class="glass p-6">
+            <svg viewBox="0 0 480 300" class="w-full h-auto">
+              <defs>
+                <linearGradient id="lineG" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#15803d" />
+                  <stop offset="1" stop-color="#4ade80" />
+                </linearGradient>
+                <linearGradient id="fillG" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="rgba(74,222,128,.35)" />
+                  <stop offset="1" stop-color="rgba(74,222,128,0)" />
+                </linearGradient>
+                <filter id="lglow"><feGaussianBlur stdDeviation="4" /></filter>
+              </defs>
+              <g stroke="rgba(74,222,128,.08)" stroke-width="1">
+                <line x1="0" y1="60"  x2="480" y2="60" />
+                <line x1="0" y1="130" x2="480" y2="130" />
+                <line x1="0" y1="200" x2="480" y2="200" />
+                <line x1="0" y1="270" x2="480" y2="270" />
+              </g>
+              <path d="M20,260 L120,220 L220,180 L320,110 L460,30 L460,290 L20,290 Z" fill="url(#fillG)" />
+              <path class="line-path" d="M20,260 L120,220 L220,180 L320,110 L460,30"
+                    fill="none" stroke="url(#lineG)" stroke-width="4"
+                    stroke-linecap="round" stroke-linejoin="round" filter="url(#lglow)" opacity=".6" />
+              <path class="line-path" d="M20,260 L120,220 L220,180 L320,110 L460,30"
+                    fill="none" stroke="url(#lineG)" stroke-width="3"
+                    stroke-linecap="round" stroke-linejoin="round" />
+              {[[20,260],[120,220],[220,180],[320,110],[460,30]].map(([x,y]) => (
+                <circle cx={x} cy={y} r="5" fill="#4ade80" />
+              ))}
+            </svg>
+            <div class="flex justify-between text-xs text-[#86efac] mt-2 px-1">
+              <span>Hoy</span><span>Jubilación</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ BENEFICIOS ═══ -->
+    <section class="relative px-5 py-16 max-w-6xl mx-auto">
+      <h2 class="font-[Sora] font-bold text-3xl sm:text-4xl text-center">
+        ¿Por qué usar <span class="grad-text">este simulador?</span>
+      </h2>
+      <div class="mt-12 grid sm:grid-cols-2 gap-5">
+        {beneficios.map((b) => (
+          <div class="glass glass-hover p-6 flex items-start gap-4">
+            <div class="text-3xl">{b.icon}</div>
+            <div>
+              <h3 class="font-[Sora] font-semibold text-lg text-[#eafff1]">{b.t}</h3>
+              <p class="text-sm text-[#a7d7b5] mt-1">{b.d}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- ═══ SIMULADOR ═══ -->
+    <section id="simulador" class="relative px-5 py-16 max-w-6xl mx-auto">
+      <div class="text-center mb-10">
+        <h2 class="font-[Sora] font-bold text-3xl sm:text-4xl">
+          <span class="grad-text">Simulador</span> pensional
+        </h2>
+        <p class="text-[#a7d7b5] mt-3">Ingresa tus datos y calcula tu futuro pensional</p>
+      </div>
+
+      <div class="glass p-6 sm:p-9">
+        <div class="grid lg:grid-cols-2 gap-8">
+          <!-- Columna izquierda: datos personales -->
+          <div>
+            <h3 class="font-[Sora] font-semibold text-lg mb-5 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#4ade80]"></span> Datos personales
+            </h3>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <!-- Edad -->
+              <div>
+                <label class="fld-label" for="edad">Edad actual</label>
+                <input class="fld" type="number" id="edad" value="30" step="1" inputmode="numeric" />
+                <span class="fld-error" id="err-edad"></span>
+              </div>
+              <!-- Género -->
+              <div>
+                <label class="fld-label" for="genero">Género</label>
+                <select class="fld" id="genero">
+                  <option value="hombre">Hombre</option>
+                  <option value="mujer">Mujer</option>
+                </select>
+              </div>
+              <!-- Número de hijos (solo mujeres) -->
+              <div class="sm:col-span-2" id="hijosField" style="display:none">
+                <label class="fld-label flex items-center gap-1.5" for="hijos">
+                  <span>👶 Número de hijos</span>
+                  <span class="tip" tabindex="0" aria-label="Info hijos">
+                    <span class="tip-ic">i</span>
+                    <span class="tip-box">Las mujeres acumulan −50 semanas por cada hijo (máx. 3 hijos) según la Reforma Pensional</span>
+                  </span>
+                </label>
+                <select class="fld" id="hijos">
+                  <option value="0">0</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3 o más</option>
+                </select>
+                <p id="hijosNote" class="text-xs text-[#86efac]/70 mt-1.5">Las mujeres reducen −50 semanas por hijo (máx. 3 hijos)</p>
+              </div>
+              <!-- Semanas -->
+              <div>
+                <label class="fld-label" for="semanas">Semanas cotizadas</label>
+                <input class="fld" type="number" id="semanas" value="500" step="1" inputmode="numeric" />
+                <span class="fld-error" id="err-semanas"></span>
+              </div>
+              <!-- Capital AFP -->
+              <div>
+                <label class="fld-label" for="capitalAFP">Capital acumulado AFP ($)</label>
+                <input class="fld" type="number" id="capitalAFP" value="100000000" step="1" inputmode="numeric" />
+                <span class="fld-error" id="err-capitalAFP"></span>
+              </div>
+              <!-- Salario -->
+              <div class="sm:col-span-2">
+                <label class="fld-label" for="salario">Salario prestacional ($)</label>
+                <input class="fld" type="number" id="salario" value="10000000" step="1" inputmode="numeric" />
+                <span class="fld-error" id="err-salario"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna derecha: acordeón parámetros avanzados -->
+          <div>
+            <button type="button" id="accToggle"
+                    class="w-full flex items-center justify-between font-[Sora] font-semibold text-lg mb-1 text-left">
+              <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[#ca8a04]"></span> Parámetros avanzados
+              </span>
+              <svg id="accIcon" class="w-5 h-5 text-[#86efac] transition-transform duration-300"
+                   fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <p class="text-xs text-[#86efac]/70 mb-3">Capital y rentabilidad por fondo + parámetros del sistema</p>
+            <div class="acc-body" id="accBody">
+              <!-- Fondos AFP: capital + rentabilidad -->
+              <p class="text-xs font-semibold text-[#86efac] uppercase tracking-wide mt-2 mb-3">Fondos AFP · capital hoy + rentabilidad histórica</p>
+              <div class="space-y-3">
+                {funds.map((f) => (
+                  <div class="grid grid-cols-[1fr_auto] gap-3 items-end p-3 rounded-xl border border-[rgba(74,222,128,.1)]"
+                       style={`border-left:3px solid ${f.color}`}>
+                    <div>
+                      <label class="fld-label" for={f.cap}>Capital {f.label} ($)</label>
+                      <input class="fld" type="number" id={f.cap} value={f.capDef} step="1" inputmode="numeric" />
+                      <span class="fld-error" id={`err-${f.cap}`}></span>
+                    </div>
+                    <div class="w-[110px]">
+                      <label class="fld-label" for={f.rent}>Rentab.</label>
+                      <div class="pct-wrap">
+                        <input class="fld pct-input" type="number" id={f.rent} value={f.rentDef} step="0.1" inputmode="decimal" />
+                        <span class="pct-suffix">%</span>
+                      </div>
+                      <span class="fld-error" id={`err-${f.rent}`}></span>
+                    </div>
+                  </div>
+                ))}
+                <p class="text-xs text-[#86efac]/70 italic px-1">Colpensiones: rentabilidad no aplica (prima media garantizada)</p>
+              </div>
+
+              <!-- Parámetros del sistema -->
+              <p class="text-xs font-semibold text-[#86efac] uppercase tracking-wide mt-6 mb-3">Parámetros del sistema</p>
+              <div class="grid sm:grid-cols-2 gap-4">
+                {inputsSistema.map((f) => (
+                  <div>
+                    <label class="fld-label" for={f.id}>{f.label}</label>
+                    <input class="fld" type="number" id={f.id} value={f.def} step={f.step} inputmode="numeric" />
+                    <span class="fld-error" id={`err-${f.id}`}></span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="btnCalcular" class="btn-pill btn-solid w-full justify-center mt-8 text-base">
+          Calcular mi pensión →
+        </button>
+      </div>
+    </section>
+
+    <!-- ═══ RESULTADOS ═══ -->
+    <section id="resultados" class="reveal relative px-5 pb-4 max-w-6xl mx-auto" hidden>
+      <h2 class="font-[Sora] font-bold text-2xl sm:text-3xl text-center mb-8">
+        Tus <span class="grad-text">resultados</span>
+      </h2>
+
+      <!-- Metric cards -->
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="glass p-6 text-center">
+          <div class="text-xs text-[#86efac] uppercase tracking-wide">Semanas restantes</div>
+          <div id="mSemanas" class="font-[Sora] font-bold text-3xl text-[#4ade80] mt-2">—</div>
+        </div>
+        <div class="glass p-6 text-center">
+          <div class="text-xs text-[#86efac] uppercase tracking-wide">Años para pensionarse</div>
+          <div id="mAnos" class="font-[Sora] font-bold text-3xl text-[#4ade80] mt-2">—</div>
+        </div>
+        <div class="glass p-6 text-center">
+          <div class="text-xs text-[#86efac] uppercase tracking-wide">Edad de jubilación</div>
+          <div id="mEdad" class="font-[Sora] font-bold text-3xl text-[#4ade80] mt-2">—</div>
+        </div>
+        <div class="glass p-6 text-center" style="border-color:rgba(74,222,128,.35)">
+          <div class="text-xs text-[#86efac] uppercase tracking-wide">Capital proyectado Colfondos</div>
+          <div id="mCapProy" class="font-[Sora] font-bold text-2xl text-[#4ade80] mt-2">—</div>
+          <div id="mCapProySub" class="text-[11px] text-[#86efac]/70 mt-1">—</div>
+        </div>
+      </div>
+
+      <!-- Tabla comparativa -->
+      <div class="glass mt-6 p-2 sm:p-4 overflow-x-auto">
+        <table class="w-full text-sm min-w-[880px]">
+          <thead>
+            <tr class="text-[#86efac] text-left border-b border-[rgba(74,222,128,.15)]">
+              <th class="p-3 font-medium">Fondo</th>
+              <th class="p-3 font-medium">Rentab.</th>
+              <th class="p-3 font-medium">Capital hoy</th>
+              <th class="p-3 font-medium">Capital al jubilarse</th>
+              <th class="p-3 font-medium">En SMLV</th>
+              <th class="p-3 font-medium">Pensión mensual</th>
+              <th class="p-3 font-medium">vs Colfondos</th>
+              <th class="p-3 font-medium">Brecha vs salario</th>
+              <th class="p-3 font-medium">Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tbody" class="text-[#dcefe2]">
+            <tr><td class="p-3 text-[#86efac]/60" colspan="9">Calcula para ver la comparativa</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p id="difFondos" class="text-sm text-[#a7d7b5] mt-4 text-center">—</p>
+
+      <!-- Banner dinámico -->
+      <div id="banner" class="mt-5 rounded-2xl px-5 py-4 text-sm font-medium text-center hidden"></div>
+      <!-- Nota reducción por hijos -->
+      <div id="hijosBanner" class="mt-3 text-sm text-center text-[#a7d7b5] hidden"></div>
+
+      <!-- Nota legal -->
+      <p class="text-[11px] text-[#86efac]/60 mt-6 leading-relaxed max-w-3xl mx-auto text-center">
+        * Las proyecciones de capital usan interés compuesto con la rentabilidad histórica ingresada.
+        No garantizan rendimientos futuros. Herramienta educativa — no constituye asesoría financiera.
+      </p>
+    </section>
+
+    <!-- ═══ GRÁFICAS ═══ -->
+    <section id="graficas" class="relative px-5 py-16 max-w-6xl mx-auto">
+      <div class="text-center mb-10">
+        <h2 class="font-[Sora] font-bold text-3xl sm:text-4xl">
+          <span class="grad-text">Gráficas</span> interactivas
+        </h2>
+        <p class="text-[#a7d7b5] mt-3">Visualiza tu futuro pensional. Calcula arriba para actualizarlas.</p>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-5">
+        <div class="glass p-6">
+          <h3 class="font-[Sora] font-semibold text-base mb-4">¿Cuánto recibirías mensualmente?</h3>
+          <div class="h-[300px]"><canvas id="chartBar"></canvas></div>
+        </div>
+        <div class="glass p-6">
+          <h3 class="font-[Sora] font-semibold text-base mb-4">Proyección de tu capital hasta la jubilación</h3>
+          <div class="h-[300px]"><canvas id="chartLine"></canvas></div>
+        </div>
+        <div class="glass p-6">
+          <h3 class="font-[Sora] font-semibold text-base mb-4">¿A dónde van tus aportes?</h3>
+          <div class="h-[300px]"><canvas id="chartDonut"></canvas></div>
+        </div>
+        <div class="glass p-6">
+          <h3 class="font-[Sora] font-semibold text-base mb-4">¿Qué porcentaje de tu salario cubre tu pensión?</h3>
+          <div class="space-y-4 pt-2" id="gaugeWrap">
+            {funds.map((f) => (
+              <div>
+                <div class="flex justify-between text-xs text-[#86efac] mb-1"><span>{f.label}</span><span id={`gLbl_${f.key}`}>—</span></div>
+                <canvas id={`gauge_${f.key}`} height="24"></canvas>
+              </div>
+            ))}
+            <div>
+              <div class="flex justify-between text-xs text-[#86efac] mb-1"><span>Colpensiones</span><span id="gLbl_colp">—</span></div>
+              <canvas id="gauge_colp" height="24"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ APORTES Y NÓMINA ═══ -->
+    <section class="relative px-5 py-8 max-w-6xl mx-auto">
+      <div class="text-center mb-10">
+        <h2 class="font-[Sora] font-bold text-3xl sm:text-4xl">
+          Aportes y <span class="grad-text">nómina</span>
+        </h2>
+      </div>
+      <div class="grid md:grid-cols-3 gap-5">
+        <div class="glass p-6">
+          <h3 class="font-[Sora] font-semibold text-base mb-4 text-[#ca8a04]">Colpensiones</h3>
+          <dl class="space-y-3 text-sm">
+            <div class="flex justify-between"><dt class="text-[#a7d7b5]">Pensión mínima (2.3 SMLV)</dt><dd id="aPenColp" class="font-semibold">—</dd></div>
+            <div class="flex justify-between"><dt class="text-[#a7d7b5]">Diferencia prestacional</dt><dd id="aDifPrest" class="font-semibold">—</dd></div>
+            <div class="flex justify-between"><dt class="text-[#a7d7b5]">Aporte ACCAI (11.5%)</dt><dd id="aAccai" class="font-semibold">—</dd></div>
+          </dl>
+        </div>
+        <div class="glass p-6">
+          <h3 class="font-[Sora] font-semibold text-base mb-4 text-[#4ade80]">Aportes nómina</h3>
+          <dl class="space-y-3 text-sm">
+            <div class="flex justify-between"><dt class="text-[#a7d7b5]">Empleado pensión (4%)</dt><dd id="aEmpleado" class="font-semibold">—</dd></div>
+            <div class="flex justify-between"><dt class="text-[#a7d7b5]">Empleador (12%)</dt><dd id="aEmpleador" class="font-semibold">—</dd></div>
+            <div class="flex justify-between border-t border-[rgba(74,222,128,.15)] pt-3"><dt class="text-[#a7d7b5]">Total aportes</dt><dd id="aTotal" class="font-semibold text-[#4ade80]">—</dd></div>
+          </dl>
+        </div>
+        <div class="glass p-6">
+          <h3 class="font-[Sora] font-semibold text-base mb-4">Resumen</h3>
+          <dl class="space-y-3 text-sm">
+            <div class="flex justify-between"><dt class="text-[#a7d7b5]">Salario prestacional</dt><dd id="aSalario" class="font-semibold">—</dd></div>
+            <div class="flex justify-between"><dt class="text-[#a7d7b5]">Total aportes nómina</dt><dd id="aTotal2" class="font-semibold">—</dd></div>
+            <div class="flex justify-between border-t border-[rgba(74,222,128,.15)] pt-3"><dt class="text-[#a7d7b5]">% del salario en aportes</dt><dd id="aPct" class="font-semibold text-[#4ade80]">—</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ FAQ ═══ -->
+    <section id="faq" class="relative px-5 py-16 max-w-3xl mx-auto">
+      <div class="text-center mb-10">
+        <h2 class="font-[Sora] font-bold text-3xl sm:text-4xl">
+          Preguntas <span class="grad-text">frecuentes</span>
+        </h2>
+      </div>
+      <div class="space-y-3">
+        {faqs.map((f, i) => (
+          <div class="glass overflow-hidden">
+            <button type="button" class="faq-q w-full flex items-center justify-between gap-4 p-5 text-left" data-i={i}>
+              <span class="font-[Sora] font-semibold text-[15px] text-[#eafff1]">{f.q}</span>
+              <svg class="faq-ic w-5 h-5 shrink-0 text-[#86efac] transition-transform duration-300"
+                   fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+            </button>
+            <div class="acc-body faq-a">
+              <p class="px-5 pb-5 text-sm text-[#a7d7b5] leading-relaxed">{f.a}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- ═══ CONTACTO ═══ -->
+    <section id="contacto" class="relative px-5 py-16 max-w-5xl mx-auto">
+      <div class="text-center mb-10">
+        <h2 class="font-[Sora] font-bold text-3xl sm:text-4xl">
+          ¿Tienes dudas sobre <span class="grad-text">tu pensión?</span>
+        </h2>
+        <p class="text-[#a7d7b5] mt-3">Edward Pinilla, asesor financiero, puede ayudarte a tomar la mejor decisión</p>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-5">
+        <!-- WhatsApp -->
+        <div class="glass glass-hover p-8 text-center flex flex-col items-center">
+          <div class="w-14 h-14 rounded-2xl grid place-items-center mb-4" style="background:rgba(22,163,74,.12)">
+            <svg viewBox="0 0 24 24" class="w-8 h-8" fill="#4ade80">
+              <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 2.1.55 4.06 1.6 5.83L2 22l4.4-1.7a9.87 9.87 0 0 0 5.64 1.76h.01c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.2c-.24.68-1.42 1.32-1.95 1.36-.5.05-1.13.07-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3s.75-2.13 1.02-2.42c.27-.29.58-.36.77-.36l.55.01c.18 0 .42-.07.65.5.24.58.82 2.01.89 2.16.07.14.12.31.02.5-.09.19-.14.31-.28.48-.14.17-.29.38-.42.5-.14.14-.28.29-.12.57.16.29.71 1.17 1.53 1.9 1.05.94 1.94 1.23 2.22 1.37.28.14.44.12.6-.07.16-.19.69-.81.87-1.09.18-.28.36-.23.61-.14.25.09 1.6.75 1.87.89.28.14.46.21.53.32.07.11.07.64-.17 1.32z"/>
+            </svg>
+          </div>
+          <h3 class="font-[Sora] font-semibold text-lg">Escríbeme por WhatsApp</h3>
+          <p class="text-sm text-[#a7d7b5] mt-1 mb-5">Respuesta en menos de 24 horas</p>
+          <a href="https://wa.me/573013553225" target="_blank" rel="noopener" class="btn-pill btn-solid">Abrir WhatsApp →</a>
+        </div>
+        <!-- Email -->
+        <div class="glass glass-hover p-8 text-center flex flex-col items-center">
+          <div class="w-14 h-14 rounded-2xl grid place-items-center mb-4" style="background:rgba(22,163,74,.12)">
+            <svg viewBox="0 0 24 24" class="w-8 h-8" fill="none" stroke="#4ade80" stroke-width="1.8">
+              <rect x="3" y="5" width="18" height="14" rx="2.5" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="m3.5 7 8.5 6 8.5-6" />
+            </svg>
+          </div>
+          <h3 class="font-[Sora] font-semibold text-lg">Envíame un correo</h3>
+          <p class="text-sm text-[#a7d7b5] mt-1 mb-5 break-all">edwiterempresarial8022@hotmail.com</p>
+          <a href="mailto:edwiterempresarial8022@hotmail.com" class="btn-pill btn-outline">Enviar correo →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ FOOTER ═══ -->
+    <footer class="relative border-t border-[rgba(74,222,128,.12)] px-5 py-12 mt-8">
+      <div class="max-w-6xl mx-auto grid sm:grid-cols-3 gap-8 items-start">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-grid place-items-center w-8 h-8 rounded-lg"
+                style="background:linear-gradient(135deg,#15803d,#4ade80)">
+            <span class="font-[Sora] font-extrabold text-[#eafff1]">$</span>
+          </span>
+          <span class="font-[Sora] font-bold">Simulador Financiero</span>
+        </div>
+        <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#86efac]">
+          {navLinks.map((l) => (<a href={l.href} class="hover:text-[#4ade80] transition-colors">{l.t}</a>))}
+        </div>
+        <div class="text-sm text-[#a7d7b5] sm:text-right">
+          <p>Desarrollado por <span class="text-[#4ade80] font-semibold">JuanCode</span></p>
+          <p class="text-xs mt-1 text-[#86efac]/70">Hecho con 💚 por JuanCode</p>
+        </div>
+      </div>
+      <p class="max-w-6xl mx-auto text-xs text-[#86efac]/60 mt-8 pt-6 border-t border-[rgba(74,222,128,.08)]">
+        © 2025 Simulador Financiero. Herramienta educativa, no constituye asesoría financiera.
+      </p>
+    </footer>
+  </main>
+
+  <!-- ═══════════════════ SCRIPT ═══════════════════ -->
+  <script define:vars={{ funds }}>
+    // ─── Helpers ────────────────────────────────────────────────
+    const $ = (id) => document.getElementById(id);
+    const get = (id) => { const el = $(id); return el ? el.value : 0; };
+
+    const COP = (n) => isFinite(n)
+      ? n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })
+      : '—';
+    const SMLV_FMT = (n) => isFinite(n) ? n.toFixed(2) + ' SMLV' : '—';
+    const ANOS_FMT = (n) => isFinite(n) ? n.toFixed(1) + ' años' : '—';
+    const SEM_FMT  = (n) => isFinite(n) ? Math.round(n).toLocaleString('es-CO') : '—';
+    const PCT_FMT  = (n) => isFinite(n) ? (n * 100).toFixed(1) + '%' : '—';
+    const PCT1     = (n) => isFinite(n) ? n.toFixed(1) + '%' : '—';
+
+    // Paleta
+    const VERDE_PRIMARIO = '#16a34a';
+    const VERDE_CLARO    = '#4ade80';
+    const DORADO         = '#ca8a04';
+    const GRIS_MUTED     = 'rgba(134,239,172,0.3)';
+
+    // ─── Navbar scroll ──────────────────────────────────────────
+    const navbar = $('navbar');
+    const onScroll = () => navbar.classList.toggle('scrolled', window.scrollY > 20);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // ─── Acordeón parámetros ────────────────────────────────────
+    const accBody = $('accBody'), accIcon = $('accIcon');
+    $('accToggle').addEventListener('click', () => {
+      const open = accBody.style.maxHeight && accBody.style.maxHeight !== '0px';
+      accBody.style.maxHeight = open ? '0px' : accBody.scrollHeight + 'px';
+      accIcon.style.transform = open ? 'rotate(0deg)' : 'rotate(180deg)';
+    });
+
+    // ─── FAQ acordeón ───────────────────────────────────────────
+    document.querySelectorAll('.faq-q').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const body = btn.nextElementSibling;
+        const ic = btn.querySelector('.faq-ic');
+        const open = body.style.maxHeight && body.style.maxHeight !== '0px';
+        document.querySelectorAll('.faq-a').forEach((b) => { b.style.maxHeight = '0px'; });
+        document.querySelectorAll('.faq-ic').forEach((i) => { i.style.transform = 'rotate(0deg)'; });
+        if (!open) {
+          body.style.maxHeight = body.scrollHeight + 'px';
+          ic.style.transform = 'rotate(45deg)';
+        }
+      });
+    });
+
+    // ─── Hijos: mostrar solo si género = mujer ──────────────────
+    const updateHijosField = () => {
+      const esMujer = get('genero') === 'mujer';
+      $('hijosField').style.display = esMujer ? '' : 'none';
+      if (!esMujer) $('hijos').value = '0';
+    };
+    $('genero').addEventListener('change', updateHijosField);
+    updateHijosField();
+
+    // ─── Hero SVG draw + stats count ────────────────────────────
+    document.querySelectorAll('.line-path').forEach((p) => p.classList.add('draw'));
+
+    const animateCount = (el, target, dec, dur, prefix, suffix, sep) => {
+      const start = performance.now();
+      const ease = (t) => 1 - Math.pow(1 - t, 3);
+      const tick = (now) => {
+        const t = Math.min((now - start) / dur, 1);
+        const val = target * ease(t);
+        let out = sep ? Math.round(val).toLocaleString('es-CO') : val.toFixed(dec);
+        el.textContent = (prefix || '') + out + (suffix || '');
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+
+    const heroObs = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.querySelectorAll('[data-count]').forEach((el) => {
+          animateCount(el, +el.dataset.count, +el.dataset.dec, 1200,
+            el.dataset.prefix, el.dataset.suffix, el.dataset.sep);
+        });
+        heroObs.unobserve(e.target);
+      });
+    }, { threshold: 0.4 });
+    heroObs.observe($('heroStats'));
+
+    // ─── Validación ─────────────────────────────────────────────
+    const rules = {
+      edad:    { min: 18, max: 65,   msg: 'Edad entre 18 y 65' },
+      semanas: { min: 0,  max: 1800, msg: 'Semanas entre 0 y 1800' },
+      salario: { min: 1,  max: Infinity, msg: 'Salario debe ser > 0' },
+      capitalAFP: { min: 0, max: Infinity, msg: 'No puede ser negativo' },
+    };
+    funds.forEach((f) => {
+      rules[f.cap]  = { min: 0,   max: Infinity, msg: 'No puede ser negativo' };
+      rules[f.rent] = { min: 0.1, max: 30,       msg: 'Rentabilidad 0.1% a 30%' };
+    });
+    const showErr = (id, msg) => {
+      const inp = $(id), err = $('err-' + id);
+      if (inp) inp.classList.add('err');
+      if (err) { err.textContent = msg; err.classList.add('show'); }
+    };
+    const clearErr = (id) => {
+      const inp = $(id), err = $('err-' + id);
+      if (inp) inp.classList.remove('err');
+      if (err) err.classList.remove('show');
+    };
+    const validate = () => {
+      let firstBad = null;
+      Object.keys(rules).forEach((id) => {
+        clearErr(id);
+        const v = +get(id), r = rules[id];
+        if (!isFinite(v) || v < r.min || v > r.max) {
+          showErr(id, r.msg);
+          if (!firstBad) firstBad = id;
+        }
+      });
+      return firstBad;
+    };
+    Object.keys(rules).forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener('input', () => clearErr(id));
+    });
+
+    // ─── Metric count anim ──────────────────────────────────────
+    const animMetric = (el, target, fmt) => {
+      const start = performance.now();
+      const ease = (t) => 1 - Math.pow(1 - t, 3);
+      const tick = (now) => {
+        const t = Math.min((now - start) / 900, 1);
+        el.textContent = fmt(target * ease(t));
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+
+    // ─── Compound interest ──────────────────────────────────────
+    // C_final = C0*(1+r)^n + A*[((1+r)^n - 1)/r]
+    const compound = (c0, r, n, aporteAnual) => {
+      if (r === 0) return c0 + aporteAnual * n;
+      const g = Math.pow(1 + r, n);
+      return c0 * g + aporteAnual * ((g - 1) / r);
+    };
+
+    // ─── Chart.js setup ─────────────────────────────────────────
+    let ready = false, chartBar, chartLine, chartDonut;
+    const initCharts = () => {
+      if (ready || typeof Chart === 'undefined') return;
+      ready = true;
+      Chart.defaults.color = '#86efac';
+      Chart.defaults.borderColor = 'rgba(74,222,128,0.1)';
+      Chart.defaults.font.family = 'Manrope';
+      const tt = {
+        backgroundColor: 'rgba(5,15,10,0.95)',
+        borderColor: 'rgba(74,222,128,0.3)',
+        borderWidth: 1, titleColor: '#4ade80', bodyColor: '#86efac', padding: 12,
+      };
+
+      chartBar = new Chart($('chartBar'), {
+        type: 'bar',
+        data: {
+          labels: [...funds.map((f) => f.label), 'Colpensiones', 'Salario actual'],
+          datasets: [{ data: funds.map(() => 0).concat([0, 0]),
+            backgroundColor: [...funds.map((f) => f.color), DORADO, GRIS_MUTED],
+            borderRadius: 8, barThickness: 22 }],
+        },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          animation: { duration: 800 },
+          plugins: { legend: { display: false }, tooltip: { ...tt, callbacks: { label: (c) => COP(c.raw) } } },
+          scales: { x: { ticks: { callback: (v) => '$' + (v/1e6).toFixed(0) + 'M' },
+            grid: { color: 'rgba(74,222,128,0.08)' } }, y: { grid: { display: false } } } },
+      });
+
+      chartLine = new Chart($('chartLine'), {
+        type: 'line',
+        data: { labels: [], datasets: funds.map((f) => ({
+          label: f.label, data: [], borderColor: f.color,
+          backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 2,
+          borderWidth: f.key === 'colfondos' ? 3 : 2 })) },
+        options: { responsive: true, maintainAspectRatio: false, animation: { duration: 800 },
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, padding: 12 } },
+            tooltip: { ...tt, callbacks: { label: (c) => c.dataset.label + ': ' + COP(c.raw) } } },
+          scales: { y: { ticks: { callback: (v) => '$' + (v/1e6).toFixed(0) + 'M' },
+            grid: { color: 'rgba(74,222,128,0.08)' } }, x: { grid: { display: false } } } },
+      });
+
+      chartDonut = new Chart($('chartDonut'), {
+        type: 'doughnut',
+        data: { labels: ['Empleado (4%)', 'Empleador (12%)', 'ACCAI (11.5%)'],
+          datasets: [{ data: [1,1,1],
+            backgroundColor: [VERDE_PRIMARIO, VERDE_CLARO, DORADO],
+            borderColor: 'rgba(5,15,10,0.8)', borderWidth: 3 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '68%',
+          animation: { duration: 800 },
+          plugins: { legend: { position: 'bottom' },
+            tooltip: { ...tt, callbacks: { label: (c) => c.label + ': ' + COP(c.raw) } } } },
+      });
+    };
+    if (typeof Chart !== 'undefined') initCharts();
+    else window.addEventListener('load', initCharts);
+
+    // Texto central donut
+    let donutCenterText = '';
+    const donutCenter = {
+      id: 'donutCenter',
+      afterDraw(chart) {
+        if (chart.canvas.id !== 'chartDonut' || !donutCenterText) return;
+        const { ctx, chartArea } = chart;
+        const x = (chartArea.left + chartArea.right) / 2;
+        const y = (chartArea.top + chartArea.bottom) / 2;
+        ctx.save();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#86efac'; ctx.font = '600 11px Manrope';
+        ctx.fillText('Total aportes', x, y - 12);
+        ctx.fillStyle = '#4ade80'; ctx.font = '700 15px Sora';
+        ctx.fillText(donutCenterText, x, y + 8);
+        ctx.restore();
+      },
+    };
+    if (typeof Chart !== 'undefined') Chart.register(donutCenter);
+
+    // ─── Gauge Canvas 2D ────────────────────────────────────────
+    const drawGauge = (canvasId, pct) => {
+      const c = $(canvasId);
+      if (!c) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = c.clientWidth || c.parentElement.clientWidth;
+      const h = 24;
+      c.width = w * dpr; c.height = h * dpr;
+      c.style.height = h + 'px';
+      const ctx = c.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const r = h / 2;
+      const clamped = Math.max(0, Math.min(pct, 1));
+      let color = '#ef4444';
+      if (clamped >= 0.8) color = VERDE_CLARO;
+      else if (clamped >= 0.5) color = DORADO;
+      const start = performance.now();
+      const ease = (t) => 1 - Math.pow(1 - t, 3);
+      const tick = (now) => {
+        const t = Math.min((now - start) / 800, 1);
+        const fw = clamped > 0 ? Math.max(clamped * ease(t) * w, h) : 0;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(74,222,128,0.1)';
+        ctx.beginPath(); ctx.roundRect(0, 0, w, h, r); ctx.fill();
+        if (fw > 0) {
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.roundRect(0, 0, Math.min(fw, w), h, r); ctx.fill();
+        }
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+
+    // ─── Estado badge helper ────────────────────────────────────
+    const estado = (brecha) => !isFinite(brecha) ? '—'
+      : brecha >= 0
+        ? '<span class="badge badge-ok">✓ Alcanza</span>'
+        : '<span class="badge badge-bad">✗ Déficit</span>';
+
+    // ─── CÁLCULO PRINCIPAL ──────────────────────────────────────
+    const calcular = () => {
+      const bad = validate();
+      if (bad) {
+        const el = $(bad);
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 120, behavior: 'smooth' });
+        el.focus();
+        return;
+      }
+
+      // INPUTS
+      const edad     = +get('edad');
+      const genero   = get('genero');
+      const hijos    = +get('hijos');
+      const semanas  = +get('semanas');
+      const salario  = +get('salario');
+      const maxSem   = +get('maxSem');
+      const minSem   = +get('minSem');
+      const smlv     = +get('smlv');
+      const colpMaxSMLV = +get('colpMaxSMLV');
+      const segunLey = +get('segunLey');
+      const divisor  = +get('divisor');
+
+      // BLOQUE 1: tiempo y semanas
+      const semanasRestantes = maxSem - semanas;
+      const anosParaPension  = semanasRestantes / divisor;
+      const edadJubilacion   = edad + anosParaPension;
+
+      // Edad legal (62 hombre / 57 mujer) para proyección de capital
+      const edadLegal = genero === 'mujer' ? 57 : 62;
+      const anosParaEdadLegal = Math.max(0, Math.ceil(edadLegal - edad));
+
+      // Semanas mínimas con hijos (solo mujeres)
+      let minEff = minSem, reduccionHijos = 0, hijosEfectivos = 0;
+      if (genero === 'mujer') {
+        hijosEfectivos = Math.min(hijos, 3);
+        reduccionHijos = hijosEfectivos * 50;
+        minEff = Math.max(1150, minSem - reduccionHijos);
+      }
+
+      // BLOQUE 6: aportes nómina
+      const aporteEmpleado  = salario * 0.04;
+      const aporteEmpleador = salario * 0.12;
+      const totalAportes    = aporteEmpleado + aporteEmpleador;
+      const pctSalario      = salario > 0 ? totalAportes / salario : NaN;
+      const aportesAnuales  = totalAportes * 52 / divisor;
+
+      // BLOQUE 4: Colpensiones
+      const pensionColp  = colpMaxSMLV * smlv;
+      const brechaColp   = pensionColp - salario;
+
+      // BLOQUE 5: ACCAI
+      const diferenciaACCAI = salario - pensionColp;
+      const aporteACCAI     = diferenciaACCAI * 0.115;
+
+      // ── Proyección con rentabilidad histórica por fondo ──
+      const N = anosParaEdadLegal;
+      const yearNow = new Date().getFullYear();
+      const fundData = funds.map((f) => {
+        const cap = +get(f.cap);
+        const rent = +get(f.rent);
+        const r = rent / 100;
+        const serie = [];
+        for (let i = 0; i <= N; i++) {
+          serie.push({ ano: yearNow + i, capital: compound(cap, r, i, aportesAnuales) });
+        }
+        const capitalFinal = serie[N] ? serie[N].capital : compound(cap, r, N, aportesAnuales);
+        const smlvFinal = segunLey > 0 ? capitalFinal / segunLey : NaN;
+        const pension = smlvFinal * smlv;
+        return { ...f, cap, rent, r, serie, capitalFinal, smlvFinal, pension, brecha: pension - salario };
+      });
+      const colfondos = fundData.find((f) => f.key === 'colfondos');
+
+      // ── Render resultados ──
+      const sec = $('resultados');
+      sec.hidden = false;
+      requestAnimationFrame(() => sec.classList.add('on'));
+
+      animMetric($('mSemanas'), semanasRestantes, (v) => SEM_FMT(v));
+      animMetric($('mAnos'), anosParaPension, (v) => ANOS_FMT(v));
+      animMetric($('mEdad'), edadJubilacion, (v) => v.toFixed(1));
+      animMetric($('mCapProy'), colfondos.capitalFinal, (v) => COP(v));
+      $('mCapProySub').textContent = `con ${PCT1(colfondos.rent)} rentabilidad anual en ${N} años`;
+
+      // ── Tabla (4 AFP + Colpensiones) ──
+      const rowsHtml = fundData.map((f) => `
+        <tr class="border-b border-[rgba(74,222,128,.08)]">
+          <td class="p-3 font-semibold" style="color:${f.color}">${f.label}</td>
+          <td class="p-3">${PCT1(f.rent)}</td>
+          <td class="p-3">${COP(f.cap)}</td>
+          <td class="p-3">${COP(f.capitalFinal)}</td>
+          <td class="p-3">${SMLV_FMT(f.smlvFinal)}</td>
+          <td class="p-3">${COP(f.pension)}</td>
+          <td class="p-3">${f.key === 'colfondos' ? '—' : COP(f.pension - colfondos.pension)}</td>
+          <td class="p-3">${COP(f.brecha)}</td>
+          <td class="p-3">${estado(f.brecha)}</td>
+        </tr>`).join('');
+      const colpRow = `
+        <tr class="bg-[rgba(202,138,4,.10)] border-l-2 border-[#ca8a04]">
+          <td class="p-3 font-semibold text-[#ca8a04]">Colpensiones</td>
+          <td class="p-3">—</td>
+          <td class="p-3">—</td>
+          <td class="p-3">—</td>
+          <td class="p-3">${SMLV_FMT(colpMaxSMLV)}</td>
+          <td class="p-3">${COP(pensionColp)}</td>
+          <td class="p-3">${COP(pensionColp - colfondos.pension)}</td>
+          <td class="p-3">${COP(brechaColp)}</td>
+          <td class="p-3">${estado(brechaColp)}</td>
+        </tr>`;
+      $('tbody').innerHTML = rowsHtml + colpRow;
+
+      // Diferencia Colfondos vs Protección (proyectadas)
+      const prot = fundData.find((f) => f.key === 'proteccion');
+      $('difFondos').textContent =
+        'Diferencia entre Colfondos y Protección (pensión proyectada): ' + COP(colfondos.pension - prot.pension);
+
+      // Banner mínimo semanas
+      const banner = $('banner');
+      banner.classList.remove('hidden');
+      if (semanas < minEff) {
+        const faltan = minEff - semanas;
+        const anosF = (faltan / divisor).toFixed(1);
+        banner.textContent = `⚠️ Te faltan ${SEM_FMT(faltan)} semanas (~${anosF} años) para el mínimo de ${SEM_FMT(minEff)} semanas`;
+        banner.style.background = 'rgba(202,138,4,0.12)';
+        banner.style.border = '1px solid rgba(202,138,4,0.4)';
+        banner.style.color = '#fcd34d';
+      } else {
+        banner.textContent = '✓ Ya cumples el mínimo requerido para pensionarte';
+        banner.style.background = 'rgba(22,163,74,0.12)';
+        banner.style.border = '1px solid rgba(74,222,128,0.4)';
+        banner.style.color = '#4ade80';
+      }
+
+      // Nota reducción por hijos
+      const hb = $('hijosBanner');
+      if (genero === 'mujer' && hijosEfectivos > 0) {
+        hb.classList.remove('hidden');
+        hb.innerHTML = `👶 Por tus <b>${hijosEfectivos} hijo(s)</b> tienes una reducción de <b>${reduccionHijos} semanas</b> → tu mínimo requerido es <b>${SEM_FMT(minEff)} semanas</b>`;
+      } else if (genero === 'hombre') {
+        hb.classList.remove('hidden');
+        hb.textContent = 'La reducción por hijos aplica solo para mujeres';
+        hb.style.color = 'rgba(134,239,172,.6)';
+      } else {
+        hb.classList.add('hidden');
+      }
+
+      // Sección aportes
+      $('aPenColp').textContent = COP(pensionColp);
+      $('aDifPrest').textContent = COP(diferenciaACCAI);
+      $('aAccai').textContent = COP(aporteACCAI);
+      $('aEmpleado').textContent = COP(aporteEmpleado);
+      $('aEmpleador').textContent = COP(aporteEmpleador);
+      $('aTotal').textContent = COP(totalAportes);
+      $('aSalario').textContent = COP(salario);
+      $('aTotal2').textContent = COP(totalAportes);
+      $('aPct').textContent = PCT_FMT(pctSalario);
+
+      // ── Gráficas ──
+      initCharts();
+      if (chartBar) {
+        chartBar.data.datasets[0].data = [
+          ...fundData.map((f) => isFinite(f.pension) ? f.pension : 0), pensionColp, salario ];
+        chartBar.update();
+      }
+      if (chartLine) {
+        chartLine.data.labels = fundData[0].serie.map((p) => p.ano);
+        fundData.forEach((f, i) => {
+          chartLine.data.datasets[i].label = `${f.label} ${PCT1(f.rent)}`;
+          chartLine.data.datasets[i].data = f.serie.map((p) => p.capital);
+        });
+        chartLine.update();
+      }
+      if (chartDonut) {
+        donutCenterText = COP(totalAportes);
+        chartDonut.data.datasets[0].data = [aporteEmpleado, aporteEmpleador, Math.max(aporteACCAI, 0)];
+        chartDonut.update();
+      }
+
+      // Gauges (4 AFP + Colpensiones)
+      fundData.forEach((f) => {
+        const g = salario > 0 ? f.pension / salario : 0;
+        drawGauge(`gauge_${f.key}`, isFinite(g) ? g : 0);
+        $(`gLbl_${f.key}`).textContent = PCT_FMT(isFinite(g) ? g : NaN);
+      });
+      const gColp = salario > 0 ? pensionColp / salario : 0;
+      drawGauge('gauge_colp', isFinite(gColp) ? gColp : 0);
+      $('gLbl_colp').textContent = PCT_FMT(gColp);
+    };
+
+    $('btnCalcular').addEventListener('click', calcular);
+    document.querySelectorAll('.fld').forEach((el) => {
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter') calcular(); });
+    });
+
+    // Redibujar en resize
+    let rz;
+    window.addEventListener('resize', () => {
+      clearTimeout(rz);
+      rz = setTimeout(() => {
+        if (!$('resultados').hidden) $('btnCalcular').click();
+      }, 250);
+    });
+  </script>
+</Layout>
