@@ -2,7 +2,7 @@
 
 /* ─── Design tokens — verde dinero ─────────────────────────────── */
 @theme {
-  --color-base: #050f0a;
+  --color-fondo: #050f0a;
   --color-verde-primario: #16a34a;
   --color-verde-claro: #4ade80;
   --color-verde-glow: #4ade80;
@@ -25,7 +25,7 @@
     scroll-padding-top: 90px;
   }
   body {
-    background-color: var(--color-base);
+    background-color: var(--color-fondo);
     color: #e6f4ea;
     font-family: var(--font-body);
     overflow-x: hidden;
